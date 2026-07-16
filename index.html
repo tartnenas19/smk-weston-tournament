@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMK Weston Tournament Hub</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        westonGreen: '#045D3B',
+                        westonRed: '#D92323',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 pb-36">
+
+    <!-- HEADER NAVIGATION (Fluid Layout with Auth Action Toggle) -->
+    <header class="bg-westonGreen text-white sticky top-0 shadow-lg z-50 border-b border-emerald-600">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center justify-between w-full md:w-auto">
+                <div class="flex items-center space-x-3">
+                    <!-- OFFICIAL SMK WESTON CREST LOGO -->
+                    <div class="w-12 h-12 bg-white rounded-xl border border-white/20 flex items-center justify-center p-0.5 shadow-md overflow-hidden shrink-0">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQD9ZBprvMIYvl-ft0G1zgeE8rRCWW112TPeOClqBUEdjdnE4Oc6N02www&s=10" 
+                             alt="SMK Weston Emblem Logo" 
+                             class="w-full h-full object-contain"
+                             onerror="this.onerror=null; this.src='https://placehold.co/100x100?text=SMKW';">
+                    </div>
+                    <div>
+                        <h1 class="font-black text-base md:text-lg tracking-wide uppercase leading-tight">Tournament Management Hub</h1>
+                        <p class="text-[10px] md:text-xs text-emerald-300 font-bold tracking-tight uppercase">SMK Weston Official Dashboard Matrix</p>
+                    </div>
+                </div>
+                
+                <!-- Mobile Auth Token Badge (Shows only on small screens) -->
+                <button id="auth-btn-header-mobile" class="md:hidden text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-950 border border-emerald-800 text-emerald-300 uppercase tracking-wider">
+                    Sign In
+                </button>
+            </div>
+            
+            <div class="flex items-center justify-between md:justify-end gap-3 w-full md:w-auto">
+                <!-- Sport Selection Subtabs -->
+                <div class="flex text-xs font-bold text-center bg-emerald-900/40 p-1 rounded-xl border border-emerald-800/60 w-48 md:w-56">
+                    <button id="sport-btn-football" class="w-1/2 py-1.5 rounded-lg bg-white text-westonGreen flex justify-center items-center gap-1 shadow-sm transition-all">
+                        ⚽ Football
+                    </button>
+                    <button id="sport-btn-hockey" class="w-1/2 py-1.5 rounded-lg text-emerald-300 flex justify-center items-center gap-1 transition-all">
+                        🏑 Hockey
+                    </button>
+                </div>
+
+                <!-- Desktop Auth Control Token Button -->
+                <button id="auth-btn-header-desktop" class="hidden md:block text-xs font-bold px-4 py-2 rounded-xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 uppercase tracking-wider transition-colors">
+                    🔐 Staff Login
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN BODY CONSOLE CONTAINER -->
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- ==================== MAIN TAB 1: RESPONSIVE BRACKETS & MATCHES ==================== -->
+        <div id="tab-brackets" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-2">
+                        <h3 id="bracket-header-title" class="text-xs font-black text-slate-400 uppercase tracking-wider">Tournament Structure Dashboard</h3>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    </div>
+                    <div id="bracket-render-zone" class="space-y-6">
+                        <p class="text-xs text-center text-slate-400 py-12 font-medium">Awaiting tournament initialization data matrix from staff admin.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <h3 class="text-xs font-black text-slate-400 uppercase tracking-wider pl-1">Match Fixtures Feed</h3>
+                <div id="matches-render-zone" class="space-y-4 max-h-[75vh] overflow-y-auto no-scrollbar pr-1"></div>
+            </div>
+        </div>
+
+        <!-- ==================== MAIN TAB 2: PUBLIC LEADERBOARDS ==================== -->
+        <div id="tab-stats" class="grid grid-cols-1 md:grid-cols-2 gap-6 hidden">
+            <div id="stats-render-zone" class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </div>
+
+        <!-- ==================== MAIN TAB 3: ADMINISTRATIVE SYSTEM WORKSPACE ==================== -->
+        <div id="tab-admin" class="space-y-6 hidden">
+            
+            <!-- SECURE GATE 1: ANONYMOUS AUTH ACCESS DENIED BANNER -->
+            <div id="admin-gate-lockout-view" class="bg-white rounded-2xl border border-slate-200 p-8 text-center max-w-md mx-auto shadow-sm space-y-4">
+                <div class="w-16 h-16 bg-red-50 text-westonRed rounded-2xl flex items-center justify-center text-2xl mx-auto shadow-inner border border-red-100">🔒</div>
+                <div>
+                    <h3 class="font-black text-slate-800 uppercase tracking-wide">Access Token Denied</h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">This secure control center is reserved exclusively for SMK Weston tournament staff operators.</p>
+                </div>
+                <button id="btn-trigger-gate-login" class="w-full bg-westonGreen text-white p-3 rounded-xl font-bold text-xs shadow transition-all active:scale-95">
+                    Authenticate Credentials Token
+                </button>
+            </div>
+
+            <!-- SECURE GATE 2: ACTUAL STAFF WORKSPACE (Hidden by default until authorized) -->
+            <div id="admin-authenticated-workspace" class="space-y-6 hidden">
+                <!-- Sub-Navigation Dashboard Tabs -->
+                <div class="flex max-w-md bg-white rounded-xl shadow-sm border border-slate-200 p-1 text-xs font-bold text-slate-500">
+                    <button id="admin-sub-btn-setup" class="w-1/2 py-2.5 rounded-lg bg-westonGreen text-white transition-all shadow-sm">
+                        ⚙️ 1. Setup & Registration
+                    </button>
+                    <button id="admin-sub-btn-manage" class="w-1/2 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 transition-all">
+                        ⚡ 2. Live Match Control
+                    </button>
+                </div>
+
+                <!-- SUB-PAGE 3A: WIDE REGISTRATION COMPONENT WORKSTATION -->
+                <div id="admin-sub-page-setup" class="space-y-4">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+                        <div class="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div>
+                                <h4 class="text-sm font-black text-slate-800 uppercase tracking-wide">Initialize Skuad Roster Configuration</h4>
+                                <p class="text-xs text-slate-400">Specify team sizes and competitive framework properties.</p>
+                            </div>
+                            <select id="setup-team-count" class="bg-slate-50 border border-slate-200 p-2 rounded-xl text-xs font-bold focus:border-westonGreen focus:outline-none min-w-[140px]">
+                                <option value="4">4 Teams Bracket</option>
+                                <option value="6">6 Teams Bracket</option>
+                                <option value="8">8 Teams Bracket</option>
+                                <option value="10" selected>10 Teams Bracket</option>
+                            </select>
+                        </div>
+                        
+                        <div class="space-y-1.5">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide">Tournament System Format Choice</label>
+                            <select id="setup-tournament-type" class="w-full max-w-xl bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-xs font-bold focus:border-westonGreen focus:outline-none">
+                                <option value="group">Group Stage League + Single Elimination Knockout</option>
+                                <option value="knockout">Pure Single Elimination Knockout Brackets Only</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Dynamic Responsive Grid for Visual Crest Cards Mapping -->
+                        <div id="dynamic-team-forms-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+                        <div class="pt-4 border-t border-slate-100">
+                            <button id="btn-generate-bracket" class="w-full max-w-md bg-westonGreen hover:bg-emerald-800 text-white p-4 rounded-xl font-extrabold text-xs shadow-md transition-all active:scale-[0.98]">
+                                🚀 Broadcast Official Tournament Structure
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-PAGE 3B: WIDE DYNAMIC MATCH SELECTION ROWS -->
+                <div id="admin-sub-page-manage" class="space-y-4 hidden">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                        <h4 class="text-sm font-black text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">Active Field Control Board</h4>
+                        <div id="admin-match-select-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    </div>
+                </div>
+
+                <!-- SUB-PAGE 3C: OPERATOR COCKPIT MODAL -->
+                <div id="admin-live-cockpit" class="bg-white rounded-2xl shadow-2xl border-2 border-slate-900 overflow-hidden hidden max-w-2xl mx-auto">
+                    <div class="bg-slate-900 p-4 text-white flex justify-between items-center">
+                        <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span> Live Operator Console: <span id="cockpit-match-title" class="text-amber-400 ml-1"></span>
+                        </h3>
+                        <button id="btn-close-cockpit" class="text-slate-400 hover:text-white font-bold text-sm transition-colors">✕ Close</button>
+                    </div>
+
+                    <div class="p-6 space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Target Action Side</label>
+                                <select id="cockpit-side-select" class="w-full bg-slate-50 border p-2.5 rounded-xl text-xs font-bold">
+                                    <option value="home">Home</option>
+                                    <option value="away">Away</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Incident Minute Marker</label>
+                                <input id="cockpit-minute-input" type="number" min="1" max="90" value="10" class="w-full bg-slate-50 border p-2.5 rounded-xl text-xs font-bold">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Roster Player Selection</label>
+                            <select id="cockpit-player-select" class="w-full bg-slate-50 border p-3 rounded-xl text-xs font-bold text-slate-800 focus:ring-1 focus:ring-westonGreen">
+                                <!-- Populated dynamically via script -->
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+                            <button id="btn-act-goal" class="bg-westonGreen text-white py-3 px-2 rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1 active:scale-[0.97] transition-all">⚽ + Goal</button>
+                            <button id="btn-act-assist" class="bg-sky-600 text-white py-3 px-2 rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1 active:scale-[0.97] transition-all">🎯 + Assist</button>
+                            <button id="btn-act-yellow" class="bg-amber-400 text-slate-900 border border-amber-500 py-3 px-2 rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1 active:scale-[0.97] transition-all">🟨 Yellow</button>
+                            <button id="btn-act-red" class="bg-westonRed text-white py-3 px-2 rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1 active:scale-[0.97] transition-all">🟥 Red</button>
+                        </div>
+                        
+                        <div class="pt-4 border-t border-slate-100">
+                            <button id="btn-act-finish" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-center py-3 rounded-xl font-black text-xs uppercase tracking-wider active:scale-[0.97] transition-all shadow-md">
+                                🏁 Conclude Match Fixture
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER POSITIONING CORRECTIONS -->
+    <footer class="fixed bottom-16 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 py-3 z-40 text-center select-none shadow-md">
+        <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest px-4">
+            OFFICIAL PROPERTY OF <span class="text-westonGreen">SMK WESTON SPORT MATRICES</span> • ALL RIGHTS RESERVED
+        </p>
+    </footer>
+
+    <!-- STICKY BOTTOM NAVIGATION BAR -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-2xl z-50">
+        <div class="flex justify-around max-w-7xl mx-auto py-3 text-center text-xs">
+            <button id="nav-btn-brackets" class="flex flex-col items-center text-westonGreen font-medium">
+                <span class="text-lg">🏆</span>
+                <span class="font-extrabold tracking-tight">Fixtures & Logs</span>
+            </button>
+            <button id="nav-btn-stats" class="flex flex-col items-center text-slate-400">
+                <span class="text-lg">📊</span>
+                <span class="font-extrabold tracking-tight">Leaderboards</span>
+            </button>
+            <button id="nav-btn-admin" class="flex flex-col items-center text-slate-400">
+                <span class="text-lg">🔒</span>
+                <span class="font-extrabold tracking-tight">Admin Console</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- FIREBASE COMPATIBILITY LIBRARY CDN SCRIPTS -->
+    <!-- ========================================== -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <!-- This must stay AFTER the Firebase libraries above -->
+    <script src="app.js"></script>
+</body>
+</html>
