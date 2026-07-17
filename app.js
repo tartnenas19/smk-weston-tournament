@@ -1,5 +1,5 @@
 // ==========================================
-// 0. FIREBASE BACKEND SETUP WITH PROTOTYPE SAFE GATES
+// 0. FIREBASE CONFIGURATION INITIALIZATION
 // ==========================================
 const firebaseConfig = {
     apiKey: "AIzaSyB61X3LP0PoK4Dswm8kkBGPmIZAxHCRbWk",
@@ -12,22 +12,21 @@ const firebaseConfig = {
 
 let db = null;
 let isFirebaseOnline = false;
+let previousMatchStates = {}; // Local memory buffer to catch data alterations on events stream
 
 try {
     if (typeof firebase !== 'undefined') {
         firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
         isFirebaseOnline = true;
-        console.log("☁️ Firebase SDK initialized successfully.");
-    } else {
-        console.warn("⚠️ Firebase SDK script tags not found. Operating in local sandbox mode.");
+        console.log("☁️ Data Telemetry Pipeline Linked.");
     }
 } catch (e) {
-    console.error("⚠️ Firebase Initialization bypassed: ", e);
+    console.error("❌ Cloud Link Aborted: ", e);
 }
 
 // ==========================================
-// 1. SYSTEM STRUCTURAL STATE CORE HUB
+// 1. RUNTIME STATE CONFIG SYSTEM
 // ==========================================
 let appState = {
     currentSport: 'football',
@@ -42,13 +41,11 @@ let appState = {
 
 const defaultMocks = {
     schools: ["SMK Weston A", "SMK Beaufort", "SMK Sipitang", "SMK Membakut", "SMK Gadong", "SMK Menumbok", "SMK Bongawan", "SMK Kuala Penyu", "SMK Weston B", "SMK Weston C"],
-    players: ["Mohd Efey", "Amin", "Khairul Anwar", "Siti Nabila", "Ronaldo Weston", "Messi Sabah", "Fakhrul", "Zul", "Akmal", "Syafiq", "Hafiz", "Firdaus", "Amirul", "Aiman"],
-    colors: ["#045D3B", "#D92323", "#0284C7", "#D97706", "#7C3AED", "#DB2777", "#4B5563", "#059669", "#EA580C", "#2563EB"],
-    emojis: ["🦁", "🦅", "🐯", "🐺", "🦈", "🦂", "⚔️", "🔥", "🛡️", "⚡"]
+    players: ["Mohd Efey", "Amin", "Khairul Anwar", "Siti Nabila", "Ronaldo Weston", "Messi Sabah", "Fakhrul", "Zul", "Akmal", "Syafiq", "Hafiz", "Firdaus", "Amirul", "Aiman"]
 };
 
 // ==========================================
-// 2. DOM INSTANCE ARCHITECTURE TARGETS
+// 2. ELEMENT TARGET ARCHITECTURE REFS
 // ==========================================
 const sportBtnFootball = document.getElementById('sport-btn-football');
 const sportBtnHockey = document.getElementById('sport-btn-hockey');
@@ -87,6 +84,7 @@ const cockpitSideSelect = document.getElementById('cockpit-side-select');
 const cockpitMinuteInput = document.getElementById('cockpit-minute-input');
 const cockpitPlayerSelect = document.getElementById('cockpit-player-select');
 const btnCloseCockpit = document.getElementById('btn-close-cockpit');
+const cockpitFeedbackLog = document.getElementById('cockpit-feedback-log');
 
 const btnActGoal = document.getElementById('btn-act-goal');
 const btnActAssist = document.getElementById('btn-act-assist');
@@ -95,7 +93,46 @@ const btnActRed = document.getElementById('btn-act-red');
 const btnActFinish = document.getElementById('btn-act-finish');
 
 // ==========================================
-// 2B. SAFE CONTEXT DATABASE SYNC ENGINE
+// 3. TELEMETRY NOTIFICATION DYNAMICS BANNERS
+// ==========================================
+function triggerDynamicIslandNotification(message, isAlertMode = false) {
+    const island = document.getElementById('live-alert-island');
+    const badge = document.getElementById('live-alert-badge');
+    const text = document.getElementById('live-alert-text');
+    
+    if (!island || !text || !badge) return;
+
+    text.innerText = message;
+    if (isAlertMode) {
+        badge.innerText = "Incident";
+        badge.className = "bg-red-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full tracking-wider uppercase";
+    } else {
+        badge.innerText = "Live Score";
+        badge.className = "bg-iosSystemBlue text-white text-[9px] font-bold px-2 py-0.5 rounded-full tracking-wider uppercase";
+    }
+
+    // Fire entry animation parameters transformation
+    island.classList.remove('scale-75', 'opacity-0', 'pointer-events-none');
+    island.classList.add('scale-100', 'opacity-100');
+
+    // Display timeout lifecycle management closure
+    setTimeout(() => {
+        island.classList.remove('scale-100', 'opacity-100');
+        island.classList.add('scale-75', 'opacity-0', 'pointer-events-none');
+    }, 2500);
+}
+
+function displayConsoleConfirmation(msg) {
+    if (!cockpitFeedbackLog) return;
+    cockpitFeedbackLog.innerText = msg;
+    cockpitFeedbackLog.classList.remove('hidden');
+    setTimeout(() => {
+        cockpitFeedbackLog.classList.add('hidden');
+    }, 1500);
+}
+
+// ==========================================
+// 3B. DATABASE TRANSMISSION SYNC PIPELINES
 // ==========================================
 function pushStateToCloud() {
     if (!isFirebaseOnline || !db) return; 
@@ -107,7 +144,7 @@ function pushStateToCloud() {
         matches: appState[activeSport].matches,
         secretToken: "weston2026" 
     })
-    .catch(error => console.error("❌ Database Write Fail: ", error));
+    .catch(error => console.error("❌ Data Engine State Error: ", error));
 }
 
 function listenToCloudStreams() {
@@ -119,6 +156,28 @@ function listenToCloudStreams() {
             if (doc.exists) {
                 const cloudData = doc.data();
                 if (cloudData && Array.isArray(cloudData.teams) && cloudData.teams.length > 0) {
+                    
+                    // EVALUATE INCOMING ARRAY DATA MATRIX CHANGES AGAINST HISTORY MEMORY STREAM TO DISPATCH GRAPHIC BANNER
+                    if (Array.isArray(cloudData.matches)) {
+                        cloudData.matches.forEach(newMatch => {
+                            const cachedMatch = previousMatchStates[newMatch.id];
+                            if (cachedMatch) {
+                                if (newMatch.homeScore > cachedMatch.homeScore) {
+                                    triggerDynamicIslandNotification(`⚽ GOAL! ${newMatch.homeTeam} scored! (${newMatch.homeScore} - ${newMatch.awayScore})`);
+                                } else if (newMatch.awayScore > cachedMatch.awayScore) {
+                                    triggerDynamicIslandNotification(`⚽ GOAL! ${newMatch.awayTeam} scored! (${newMatch.homeScore} - ${newMatch.awayScore})`);
+                                } else if (newMatch.timeline.length > cachedMatch.timeline.length) {
+                                    const latestEvent = newMatch.timeline[newMatch.timeline.length - 1];
+                                    if (latestEvent && latestEvent.type !== 'goal') {
+                                        triggerDynamicIslandNotification(`⚠️ ${latestEvent.type.toUpperCase()}: ${latestEvent.player} (${latestEvent.minute}')`, true);
+                                    }
+                                }
+                            }
+                            // Re-index buffer
+                            previousMatchStates[newMatch.id] = JSON.parse(JSON.stringify(newMatch));
+                        });
+                    }
+
                     appState[sport].type = cloudData.type || 'group';
                     appState[sport].teams = cloudData.teams;
                     appState[sport].matches = cloudData.matches || [];
@@ -130,21 +189,12 @@ function listenToCloudStreams() {
                     }
                 }
             }
-        }, error => {
-            console.warn("Firestore listener warning: ", error);
         });
     });
 }
 
-// Helper utility to safely fetch team color maps instantly down-stream
-function getTeamMeta(teamName) {
-    const data = appState[appState.currentSport];
-    const team = data.teams.find(t => t.name === teamName);
-    return team ? { color: team.color, emoji: team.emoji } : { color: '#64748B', emoji: '🏫' };
-}
-
 // ==========================================
-// 3. SPA DEVICE TAB ROUTER CONTROLLER 
+// 4. IPHONE DYNAMIC ISLAND TASKBAR LAYOUT ROUTER
 // ==========================================
 function switchTab(targetTab) {
     appState.activeTab = targetTab;
@@ -152,21 +202,22 @@ function switchTab(targetTab) {
     tabStats.classList.add('hidden');
     tabAdmin.classList.add('hidden');
     
-    navBtnBrackets.className = "flex flex-col items-center text-slate-400";
-    navBtnStats.className = "flex flex-col items-center text-slate-400";
-    navBtnAdmin.className = "flex flex-col items-center text-slate-400";
+    // Style floating island navigation tabs tokens active states dynamically
+    navBtnBrackets.className = "flex flex-col items-center flex-1 py-1 text-iosMuted hover:text-slate-300 transition-all duration-300";
+    navBtnStats.className = "flex flex-col items-center flex-1 py-1 text-iosMuted hover:text-slate-300 transition-all duration-300";
+    navBtnAdmin.className = "flex flex-col items-center flex-1 py-1 text-iosMuted hover:text-slate-300 transition-all duration-300";
     
     if (targetTab === 'brackets') {
         tabBrackets.classList.remove('hidden');
-        navBtnBrackets.className = "flex flex-col items-center text-westonGreen font-bold";
+        navBtnBrackets.className = "flex flex-col items-center flex-1 py-1 text-iosSystemBlue font-bold scale-105 transition-all duration-300";
         renderTournamentView();
     } else if (targetTab === 'stats') {
         tabStats.classList.remove('hidden');
-        navBtnStats.className = "flex flex-col items-center text-westonGreen font-bold";
+        navBtnStats.className = "flex flex-col items-center flex-1 py-1 text-iosSystemBlue font-bold scale-105 transition-all duration-300";
         renderStatsView();
     } else if (targetTab === 'admin') {
         tabAdmin.classList.remove('hidden');
-        navBtnAdmin.className = "flex flex-col items-center text-westonGreen font-bold";
+        navBtnAdmin.className = "flex flex-col items-center flex-1 py-1 text-iosSystemBlue font-bold scale-105 transition-all duration-300";
         updateAuthUI();
         if (appState.userRole === 'admin') {
             switchAdminSubPage(appState.activeAdminSubPage);
@@ -180,15 +231,15 @@ function switchAdminSubPage(targetSubPage) {
     adminSubPageSetup.classList.add('hidden');
     adminSubPageManage.classList.add('hidden');
     
-    adminSubBtnSetup.className = "w-1/2 py-2.5 rounded-lg text-slate-500 hover:bg-slate-50 transition-all";
-    adminSubBtnManage.className = "w-1/2 py-2.5 rounded-lg text-slate-500 hover:bg-slate-50 transition-all";
+    adminSubBtnSetup.className = "w-1/2 py-2 rounded-md text-iosSecondary hover:text-iosLabel transition-all";
+    adminSubBtnManage.className = "w-1/2 py-2 rounded-md text-iosSecondary hover:text-iosLabel transition-all";
     
     if (targetSubPage === 'setup') {
         adminSubPageSetup.classList.remove('hidden');
-        adminSubBtnSetup.className = "w-1/2 py-2.5 rounded-lg bg-westonGreen text-white transition-all shadow-sm";
+        adminSubBtnSetup.className = "w-1/2 py-2 rounded-md bg-white text-iosLabel shadow-sm font-semibold";
     } else if (targetSubPage === 'manage') {
         adminSubPageManage.classList.remove('hidden');
-        adminSubBtnManage.className = "w-1/2 py-2.5 rounded-lg bg-westonGreen text-white transition-all shadow-sm";
+        adminSubBtnManage.className = "w-1/2 py-2 rounded-md bg-white text-iosLabel shadow-sm font-semibold";
         renderAdminView();
     }
 }
@@ -199,26 +250,22 @@ function switchSport(sport) {
     appState.selectedMatchId = null;
 
     if (sport === 'football') {
-        sportBtnFootball.className = "w-1/2 py-1.5 rounded-lg bg-white text-westonGreen flex justify-center items-center gap-1 shadow-sm transition-all";
-        sportBtnHockey.className = "w-1/2 py-1.5 rounded-lg text-emerald-300 flex justify-center items-center gap-1 transition-all";
+        sportBtnFootball.className = "px-3 py-1.5 bg-white text-iosLabel rounded-md shadow-sm transition-all font-semibold";
+        sportBtnHockey.className = "px-3 py-1.5 text-iosSecondary hover:text-iosLabel transition-all";
     } else {
-        sportBtnHockey.className = "w-1/2 py-1.5 rounded-lg bg-white text-westonGreen flex justify-center items-center gap-1 shadow-sm transition-all";
-        sportBtnFootball.className = "w-1/2 py-1.5 rounded-lg text-emerald-300 flex justify-center items-center gap-1 transition-all";
+        sportBtnHockey.className = "px-3 py-1.5 bg-white text-iosLabel rounded-md shadow-sm transition-all font-semibold";
+        sportBtnFootball.className = "px-3 py-1.5 text-iosSecondary hover:text-iosLabel transition-all";
     }
     switchTab(appState.activeTab);
 }
 
 function updateAuthUI() {
     if (appState.userRole === 'admin') {
-        authBtnHeaderDesktop.innerText = "👋 LOGOUT STAFF";
-        authBtnHeaderDesktop.className = "hidden md:block text-xs font-bold px-4 py-2 rounded-xl bg-red-950 border border-red-800 text-red-400 uppercase tracking-wider transition-colors";
-        authBtnHeaderMobile.innerText = "Logout";
+        authBtnHeaderDesktop.innerText = "Log Out";
         adminGateLockoutView.classList.add('hidden');
         adminAuthenticatedWorkspace.classList.remove('hidden');
     } else {
-        authBtnHeaderDesktop.innerText = "🔐 STAFF LOGIN";
-        authBtnHeaderDesktop.className = "hidden md:block text-xs font-bold px-4 py-2 rounded-xl bg-emerald-950 border border-emerald-800 text-emerald-300 uppercase tracking-wider transition-colors";
-        authBtnHeaderMobile.innerText = "Sign In";
+        authBtnHeaderDesktop.innerText = "Staff Login";
         adminAuthenticatedWorkspace.classList.add('hidden');
         adminGateLockoutView.classList.remove('hidden');
     }
@@ -227,7 +274,6 @@ function updateAuthUI() {
 function handleLoginAttempt() {
     if (appState.userRole === 'admin') {
         appState.userRole = 'viewer';
-        alert("Logged out successfully.");
         updateAuthUI();
         switchTab('brackets');
     } else {
@@ -237,7 +283,7 @@ function handleLoginAttempt() {
             updateAuthUI();
             switchTab('admin');
         } else if (passcode !== null) {
-            alert("Invalid staff authentication credentials.");
+            alert("Invalid staff credential mapping token.");
         }
     }
 }
@@ -248,13 +294,12 @@ navBtnAdmin.addEventListener('click', () => switchTab('admin'));
 sportBtnFootball.addEventListener('click', () => switchSport('football'));
 sportBtnHockey.addEventListener('click', () => switchSport('hockey'));
 authBtnHeaderDesktop.addEventListener('click', handleLoginAttempt);
-authBtnHeaderMobile.addEventListener('click', handleLoginAttempt);
 btnTriggerGateLogin.addEventListener('click', handleLoginAttempt);
 adminSubBtnSetup.addEventListener('click', () => switchAdminSubPage('setup'));
 adminSubBtnManage.addEventListener('click', () => switchAdminSubPage('manage'));
 
 // ==========================================
-// 5. ROSTER GRID FORM GENERATOR LOGIC
+// 5. REGISTRATION SUB-MODULE INTERFACES
 // ==========================================
 function generateTeacherForms() {
     const count = parseInt(setupTeamCount.value);
@@ -262,56 +307,29 @@ function generateTeacherForms() {
 
     for (let i = 0; i < count; i++) {
         const teamBlock = document.createElement('div');
-        teamBlock.className = "p-4 bg-white rounded-xl border border-slate-200 space-y-3 team-input-node shadow-sm";
+        teamBlock.className = "p-4 bg-white/50 rounded-2xl border border-white space-y-3 team-input-node shadow-sm";
         
         let playerInputsHTML = "";
         for (let j = 1; j <= 14; j++) {
             let defaultPlayerValue = defaultMocks.players[j-1] ? `${defaultMocks.players[j-1]} (${i+1})` : "";
             playerInputsHTML += `
                 <div>
-                    <label class="text-[9px] text-slate-400 block font-bold uppercase">Player ${j}</label>
-                    <input type="text" value="${defaultPlayerValue}" class="player-name-slot w-full bg-slate-50 border border-slate-200 p-1.5 rounded-lg text-xs font-medium focus:border-westonGreen focus:outline-none">
+                    <label class="text-[8px] text-iosMuted block font-bold uppercase tracking-wider">Slot ${j}</label>
+                    <input type="text" value="${defaultPlayerValue}" class="player-name-slot w-full bg-white border border-black/5 p-1 rounded-md text-xs font-medium focus:outline-none text-iosLabel">
                 </div>
             `;
         }
 
-        let mockSchoolName = defaultMocks.schools[i] || `Squad School ${i+1}`;
-        let mockColor = defaultMocks.colors[i] || '#64748B';
-        let mockEmoji = defaultMocks.emojis[i] || '🏫';
+        let mockSchoolName = defaultMocks.schools[i] || `Competitor ${i+1}`;
 
         teamBlock.innerHTML = `
-            <div class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider uppercase flex justify-between items-center">
-                <span>Team Roster Node #${i+1}</span>
-                <span class="text-sm select-none">${mockEmoji}</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-                <div class="col-span-2">
-                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">School Name</label>
-                    <input type="text" value="${mockSchoolName}" class="team-title-field w-full bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs font-bold focus:border-westonGreen focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Brand Color</label>
-                    <input type="color" value="${mockColor}" class="team-color-field w-full h-9 bg-slate-50 border border-slate-300 rounded-lg p-0.5 cursor-pointer">
-                </div>
+            <div>
+                <label class="block text-[8px] font-mono text-iosMuted uppercase tracking-widest mb-1">Competitor School Target #${i+1}</label>
+                <input type="text" value="${mockSchoolName}" class="team-title-field w-full bg-white border border-black/10 p-2 rounded-lg text-xs font-bold text-iosLabel focus:outline-none">
             </div>
             <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Mascot Crest Identity</label>
-                <select class="team-emoji-field w-full bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs font-bold">
-                    <option value="🦁" ${mockEmoji==='🦁'?'selected':''}>🦁 Lion Mascot</option>
-                    <option value="🦅" ${mockEmoji==='🦅'?'selected':''}>🦅 Eagle Mascot</option>
-                    <option value="🐯" ${mockEmoji==='🐯'?'selected':''}>🐯 Tiger Mascot</option>
-                    <option value="🐺" ${mockEmoji==='🐺'?'selected':''}>🐺 Wolf Mascot</option>
-                    <option value="🦈" ${mockEmoji==='🦈'?'selected':''}>🦈 Shark Mascot</option>
-                    <option value="🦂" ${mockEmoji==='🦂'?'selected':''}>🦂 Scorpion Mascot</option>
-                    <option value="⚔️" ${mockEmoji==='⚔️'?'selected':''}>⚔️ Warriors Mascot</option>
-                    <option value="🔥" ${mockEmoji==='🔥'?'selected':''}>🔥 Phoenix Mascot</option>
-                    <option value="🛡️" ${mockEmoji==='🛡️'?'selected':''}>🛡️ Titans Mascot</option>
-                    <option value="⚡" ${mockEmoji==='⚡'?'selected':''}>⚡ Lightning Mascot</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Roster (1-14)</label>
-                <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200 max-h-36 overflow-y-auto no-scrollbar">${playerInputsHTML}</div>
+                <label class="block text-[8px] font-mono text-iosMuted uppercase tracking-widest mb-1">Athlete Rosters Slots</label>
+                <div class="grid grid-cols-2 gap-2 bg-black/5 p-2 rounded-lg max-h-32 overflow-y-auto no-scrollbar">${playerInputsHTML}</div>
             </div>
         `;
         dynamicTeamFormsContainer.appendChild(teamBlock);
@@ -320,7 +338,7 @@ function generateTeacherForms() {
 setupTeamCount.addEventListener('change', generateTeacherForms);
 
 // ==========================================
-// 6. TOURNAMENT GENERATION FIXTURES SYSTEM
+// 6. BRACKET LOGIC CALCULATOR MATRIX
 // ==========================================
 btnGenerateBracket.addEventListener('click', () => {
     if (appState.userRole !== 'admin') return; 
@@ -335,12 +353,10 @@ btnGenerateBracket.addEventListener('click', () => {
 
     forms.forEach((form, index) => {
         const teamName = form.querySelector('.team-title-field').value.trim();
-        const teamColor = form.querySelector('.team-color-field').value;
-        const teamEmoji = form.querySelector('.team-emoji-field').value;
         const playerInputs = form.querySelectorAll('.player-name-slot');
         
         if (!teamName) {
-            alert(`Error Validation: School Name #${index+1} cannot be empty!`);
+            alert(`Validation check blocked entry frame index #${index+1}.`);
             validationPassed = false;
             return;
         }
@@ -354,8 +370,6 @@ btnGenerateBracket.addEventListener('click', () => {
         activeData.teams.push({
             id: `team-${index}-${Date.now()}`,
             name: teamName,
-            color: teamColor,
-            emoji: teamEmoji,
             group: index % 2 === 0 ? 'Group A' : 'Group B',
             players: roster
         });
@@ -390,7 +404,7 @@ btnGenerateBracket.addEventListener('click', () => {
     }
 
     pushStateToCloud();
-    alert("Official Roster with Branding Settings Broadcasted Successfully!");
+    alert("Official tournament brackets structure generated successfully.");
     switchTab('brackets');
 });
 
@@ -408,7 +422,7 @@ function createMatchObject(stage, home, away) {
 }
 
 // ==========================================
-// 7. HELPER: LEAGUE STANDINGS CALCULATION
+// 7. ARRAYS STANDINGS LEADERBOARD ENGINE
 // ==========================================
 function getGroupStandings(groupName) {
     const data = appState[appState.currentSport];
@@ -437,7 +451,7 @@ function getGroupStandings(groupName) {
 }
 
 // ==========================================
-// 8. INTER-STAGE METRICS PROGRESSION LOGIC
+// 8. TRANSITIONAL TREE COMPILERS CHECKS
 // ==========================================
 function checkAndRenderAdvanceButton(container) {
     if (appState.userRole !== 'admin') return; 
@@ -450,10 +464,9 @@ function checkAndRenderAdvanceButton(container) {
 
     if (allGroupFinished && !hasKnockoutGenerated) {
         const advDiv = document.createElement('div');
-        advDiv.className = "p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2 mt-4 text-center shadow-sm w-full col-span-full";
+        advDiv.className = "py-4 text-center col-span-full mt-4";
         advDiv.innerHTML = `
-            <p class="text-xs font-bold text-amber-800">🏁 Group Stage League Matches Concluded!</p>
-            <button id="btn-advance-to-knockout" class="w-full max-w-xs mx-auto bg-amber-600 hover:bg-amber-700 text-white p-2 rounded-lg text-xs font-bold shadow-sm transition-all active:scale-95 block">🚀 Advance to Elimination Stage</button>
+            <button id="btn-advance-to-knockout" class="w-full bg-iosLabel text-white p-2.5 rounded-xl text-[10px] font-semibold uppercase tracking-wide transition-all shadow-md">Compile Playoff Array Trees</button>
         `;
         container.appendChild(advDiv);
 
@@ -482,10 +495,9 @@ function checkAndRenderAdvanceButton(container) {
 
     if (allQuarterFinished && !hasSemiGenerated) {
         const advDiv = document.createElement('div');
-        advDiv.className = "p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2 mt-4 text-center w-full col-span-full";
+        advDiv.className = "py-4 text-center col-span-full mt-4";
         advDiv.innerHTML = `
-            <p class="text-xs font-bold text-amber-800">🏆 Quarterfinals Concluded!</p>
-            <button id="btn-advance-to-semi" class="w-full max-w-xs mx-auto bg-amber-600 text-white p-2 rounded-lg text-xs font-bold shadow transition-all active:scale-95 block">🚀 Advance to Semifinals</button>
+            <button id="btn-advance-to-semi" class="w-full bg-iosLabel text-white p-2.5 rounded-xl text-[10px] font-semibold uppercase tracking-wide shadow-md block">Advance Semifinals</button>
         `;
         container.appendChild(advDiv);
 
@@ -505,10 +517,9 @@ function checkAndRenderAdvanceButton(container) {
 
     if (allSemiFinished && !hasFinalsGenerated) {
         const finalDiv = document.createElement('div');
-        finalDiv.className = "p-4 bg-rose-50 border border-rose-200 rounded-xl space-y-2 mt-4 text-center shadow-sm w-full col-span-full";
+        finalDiv.className = "py-4 text-center col-span-full mt-4";
         finalDiv.innerHTML = `
-            <p class="text-xs font-bold text-rose-800">🏆 Semifinals Concluded!</p>
-            <button id="btn-advance-to-final" class="w-full max-w-xs mx-auto bg-rose-600 hover:bg-rose-700 text-white p-2 rounded-lg text-xs font-bold shadow transition-all active:scale-95 block">🔥 Generate Championship Final Match</button>
+            <button id="btn-advance-to-final" class="w-full bg-iosLabel text-white p-2.5 rounded-xl text-[10px] font-semibold uppercase tracking-wide shadow-md block">Deploy Championship Final Document</button>
         `;
         container.appendChild(finalDiv);
 
@@ -522,7 +533,7 @@ function checkAndRenderAdvanceButton(container) {
 }
 
 // ==========================================
-// 9. BRACKET TREE STRUCTURE RENDER VISUAL
+// 9. DYNAMIC PLAYOFF ARRAYS TREE VISUALIZER
 // ==========================================
 function generateHtmlBracketTree(matchesList) {
     const qMatches = matchesList.filter(m => m.stage === 'Quarterfinals');
@@ -530,27 +541,19 @@ function generateHtmlBracketTree(matchesList) {
     const fMatches = matchesList.filter(m => m.stage === 'Finals');
 
     let treeWrapper = document.createElement('div');
-    treeWrapper.className = "flex justify-between items-stretch gap-4 overflow-x-auto py-4 no-scrollbar min-w-full";
+    treeWrapper.className = "flex justify-between items-stretch gap-6 overflow-x-auto py-3 no-scrollbar min-w-full";
 
     function createNodeHTML(m) {
-        let homeMeta = getTeamMeta(m.homeTeam);
-        let awayMeta = getTeamMeta(m.awayTeam);
         return `
-            <div class="p-3 bg-white border border-slate-200 rounded-xl text-xs shadow-sm relative min-w-[150px] transition-all ${m.status === 'live' ? 'border-red-500 ring-2 ring-red-100 bg-red-50/20' : ''}">
-                <div class="text-[8px] font-black text-slate-400 uppercase tracking-wider mb-1">${m.stage}</div>
-                <div class="flex justify-between items-center py-1 border-b border-slate-100 font-semibold">
-                    <span class="truncate flex items-center gap-1">
-                        <span style="color: ${homeMeta.color}">${homeMeta.emoji}</span>
-                        <span class="${m.status === 'finished' && m.homeScore > m.awayScore ? 'font-black text-slate-900' : 'text-slate-600'}">${m.homeTeam}</span>
-                    </span>
-                    <span class="font-mono bg-slate-100 px-1 rounded font-black">${m.homeScore}</span>
+            <div class="py-3 border-b border-black/5 text-xs min-w-[140px]">
+                <div class="text-[7px] font-mono text-iosMuted uppercase tracking-widest mb-1">${m.stage}</div>
+                <div class="flex justify-between items-center py-0.5 font-medium">
+                    <span class="truncate ${m.status === 'finished' && m.homeScore > m.awayScore ? 'text-iosLabel font-bold' : 'text-iosSecondary'}">${m.homeTeam}</span>
+                    <span class="font-mono text-xs font-bold ${m.status === 'finished' && m.homeScore > m.awayScore ? 'text-iosLabel' : 'text-iosMuted'}">${m.homeScore}</span>
                 </div>
-                <div class="flex justify-between items-center py-1 font-semibold">
-                    <span class="truncate flex items-center gap-1">
-                        <span style="color: ${awayMeta.color}">${awayMeta.emoji}</span>
-                        <span class="${m.status === 'finished' && m.awayScore > m.homeScore ? 'font-black text-slate-900' : 'text-slate-600'}">${m.awayTeam}</span>
-                    </span>
-                    <span class="font-mono bg-slate-100 px-1 rounded font-black">${m.awayScore}</span>
+                <div class="flex justify-between items-center py-0.5 font-medium">
+                    <span class="truncate ${m.status === 'finished' && m.awayScore > m.homeScore ? 'text-iosLabel font-bold' : 'text-iosSecondary'}">${m.awayTeam}</span>
+                    <span class="font-mono text-xs font-bold ${m.status === 'finished' && m.awayScore > m.homeScore ? 'text-iosLabel' : 'text-iosMuted'}">${m.awayScore}</span>
                 </div>
             </div>
         `;
@@ -558,37 +561,36 @@ function generateHtmlBracketTree(matchesList) {
 
     if (qMatches.length > 0) {
         let qCol = document.createElement('div');
-        qCol.className = "space-y-4 flex flex-col justify-around";
+        qCol.className = "space-y-4 flex flex-col justify-around pr-4 border-r border-black/5";
         qMatches.forEach(m => qCol.innerHTML += createNodeHTML(m));
         treeWrapper.appendChild(qCol);
     }
 
     let sCol = document.createElement('div');
-    sCol.className = "space-y-6 flex flex-col justify-around";
+    sCol.className = "space-y-6 flex flex-col justify-around pr-4 border-r border-black/5";
     if (sMatches.length > 0) {
         sMatches.forEach(m => sCol.innerHTML += createNodeHTML(m));
     } else {
-        sCol.innerHTML = `<div class="p-6 border border-dashed border-slate-200 rounded-2xl text-slate-400 italic flex items-center justify-center bg-slate-50/50">Awaiting Playoffs</div>`;
+        sCol.innerHTML = `<div class="p-2 text-iosMuted text-[8px] font-mono uppercase tracking-widest text-center">Semi Final</div>`;
     }
     treeWrapper.appendChild(sCol);
 
     let fCol = document.createElement('div');
-    fCol.className = "flex flex-col justify-center min-w-[170px]";
+    fCol.className = "flex flex-col justify-center min-w-[160px]";
     if (fMatches.length > 0) {
         fMatches.forEach(m => {
             let champ = m.homeScore > m.awayScore ? m.homeTeam : m.awayTeam;
-            let champMeta = getTeamMeta(champ);
             let node = document.createElement('div');
-            node.className = `p-4 bg-amber-50 border-2 border-amber-400 rounded-2xl text-xs shadow-md`;
+            node.className = `p-3 bg-white/60 border border-white shadow-xl rounded-xl backdrop-blur-md`;
             node.innerHTML = `
-                <div class="text-[8px] font-black text-amber-700 uppercase tracking-widest mb-1.5">👑 Grand Finale</div>
+                <div class="text-[7px] font-mono text-iosMuted uppercase tracking-widest mb-1">Championship Final</div>
                 ${createNodeHTML(m)}
-                ${m.status === 'finished' ? `<div style="background-color: ${champMeta.color}" class="text-[9px] text-center text-white font-black rounded-xl mt-3 py-1.5 uppercase tracking-wide">CHAMPION: ${champMeta.emoji} ${champ}</div>` : ''}
+                ${m.status === 'finished' ? `<div class="text-[8px] text-center border border-black/5 text-iosLabel font-semibold rounded-md mt-2 py-1 uppercase tracking-widest bg-black/5">WINNER: ${champ}</div>` : ''}
             `;
             fCol.appendChild(node);
         });
     } else {
-        fCol.innerHTML = `<div class="p-6 border border-dashed border-slate-200 bg-slate-50/40 rounded-2xl text-center text-slate-400 font-bold uppercase tracking-wider flex items-center justify-center h-32">Grand Finale</div>`;
+        fCol.innerHTML = `<div class="text-iosMuted text-[8px] font-mono uppercase tracking-widest text-center">Finals Round</div>`;
     }
     treeWrapper.appendChild(fCol);
 
@@ -596,7 +598,7 @@ function generateHtmlBracketTree(matchesList) {
 }
 
 // ==========================================
-// 10. PUBLIC DATA FEED RENDERING CHANNELS
+// 10. DISPLAY MANAGEMENT ENGINE LAYOUT PANELS
 // ==========================================
 function renderTournamentView() {
     const data = appState[appState.currentSport];
@@ -604,49 +606,45 @@ function renderTournamentView() {
     matchesRenderZone.innerHTML = "";
     
     if (data.matches.length === 0) {
-        bracketRenderZone.innerHTML = `<p class="text-xs text-center text-slate-400 py-12 font-medium">No active tournament records broadcasted. Proceed to setup configuration.</p>`;
-        matchesRenderZone.innerHTML = `<p class="text-xs text-center text-slate-400 py-6 font-medium">Console stands offline.</p>`;
+        bracketRenderZone.innerHTML = `<p class="text-xs text-center text-iosMuted py-16 font-medium italic border border-dashed border-black/10 rounded-xl bg-white/20">Operational pipeline stream parameters are uninitialized.</p>`;
+        matchesRenderZone.innerHTML = `<p class="text-[9px] font-mono text-iosMuted text-center py-4 tracking-widest">OFFLINE</p>`;
         return;
     }
 
-    bracketHeaderTitle.innerText = data.type === 'group' ? "League Standings Dashboard View" : "Elimination Tree Bracket Arena";
+    bracketHeaderTitle.innerText = data.type === 'group' ? "Tournament Structure Dashboard" : "PLAYOFF ELIMINATION DIAGRAMS";
     
     if (data.type === 'group') {
         let tableSplitGrid = document.createElement('div');
-        tableSplitGrid.className = "grid grid-cols-1 md:grid-cols-2 gap-4";
+        tableSplitGrid.className = "grid grid-cols-1 md:grid-cols-2 gap-8";
 
         const groups = ['Group A', 'Group B'];
         groups.forEach(groupName => {
             let tableData = getGroupStandings(groupName);
             let groupWrapper = document.createElement('div');
-            groupWrapper.className = "overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-white";
-            let badgeColor = groupName === 'Group A' ? 'bg-emerald-800' : 'bg-blue-800';
+            let pastelClass = groupName === 'Group A' ? 'bg-[#E3F2FD] text-[#0D47A1]' : 'bg-[#E8F5E9] text-[#1B5E20]';
+            groupWrapper.className = "overflow-hidden rounded-2xl border border-white bg-white/50 shadow-sm backdrop-blur-md";
             
-            let rowsHTML = tableData.map((t, idx) => {
-                let meta = getTeamMeta(t.name);
-                return `
-                    <tr class="text-center border-b border-slate-100 last:border-none hover:bg-slate-50 text-[11px] font-medium text-slate-600">
-                        <td class="px-3 py-2 text-left font-bold text-slate-800 flex items-center gap-1.5">
-                            <span>${idx + 1}.</span>
-                            <span style="color: ${meta.color}">${meta.emoji}</span>
-                            <span class="truncate max-w-[120px]">${t.name}</span>
-                        </td>
-                        <td class="py-2">${t.played}</td>
-                        <td class="py-2 text-green-600 font-bold">${t.win}</td>
-                        <td class="py-2 text-slate-400">${t.draw}</td>
-                        <td class="py-2 text-rose-600">${t.loss}</td>
-                        <td class="py-2 font-mono text-slate-400 text-[10px]">${t.gf}-${t.ga}</td>
-                        <td class="py-2 font-black text-westonGreen text-xs bg-slate-50/60">${t.pts}</td>
-                    </tr>
-                `;
-            }).join('');
+            let rowsHTML = tableData.map((t, idx) => `
+                <tr class="text-center border-b border-black/5 hover:bg-black/[0.02] text-xs text-iosSecondary transition-colors font-medium">
+                    <td class="px-3 py-2.5 text-left text-iosLabel flex items-center gap-2">
+                        <span class="text-iosMuted text-[9px] font-mono">${idx + 1}</span>
+                        <span class="truncate max-w-[130px]">${t.name}</span>
+                    </td>
+                    <td class="py-2.5 text-iosMuted font-mono">${t.played}</td>
+                    <td class="py-2.5 text-iosLabel font-bold font-mono">${t.win}</td>
+                    <td class="py-2.5 text-iosMuted font-mono">${t.draw}</td>
+                    <td class="py-2.5 text-iosMuted font-mono">${t.loss}</td>
+                    <td class="py-2.5 font-mono text-iosMuted text-[9px]">${t.gf}-${t.ga}</td>
+                    <td class="py-2.5 font-bold text-iosLabel bg-black/5 font-mono">${t.pts}</td>
+                </tr>
+            `).join('');
             
             groupWrapper.innerHTML = `
-                <div class="${badgeColor} text-white px-3 py-2.5 text-xs font-bold uppercase tracking-wider">${groupName}</div>
+                <div class="${pastelClass} px-4 py-2 text-[10px] font-bold tracking-wider uppercase border-b border-white/20">${groupName}</div>
                 <table class="w-full table-auto">
                     <thead>
-                        <tr class="bg-slate-50/80 text-slate-400 font-bold text-[9px] uppercase border-b text-center tracking-wider">
-                            <th class="px-3 py-2 text-left w-1/3">Club School</th><th>P</th><th class="text-green-700">W</th><th>D</th><th class="text-rose-700">L</th><th>Goals</th><th class="text-westonGreen bg-slate-100/40">PTS</th>
+                        <tr class="bg-black/[0.03] text-iosMuted font-bold text-[8px] font-mono uppercase border-b border-black/5 text-center tracking-wider">
+                            <th class="px-4 py-2 text-left w-2/5">School Node</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th class="bg-black/5">PTS</th>
                         </tr>
                     </thead>
                     <tbody>${rowsHTML}</tbody>
@@ -657,8 +655,8 @@ function renderTournamentView() {
         bracketRenderZone.appendChild(tableSplitGrid);
 
         let koWrapper = document.createElement('div');
-        koWrapper.className = "mt-6 pt-4 border-t border-slate-200 space-y-2";
-        koWrapper.innerHTML = `<div class="px-1 text-xs font-black text-slate-700 uppercase tracking-wider">Playoffs Knockout Elimination Stage</div>`;
+        koWrapper.className = "mt-8 pt-4 border-t border-black/5 space-y-2";
+        koWrapper.innerHTML = `<div class="px-1 text-[9px] font-mono text-iosMuted tracking-widest uppercase">PLAYOFF HIERARCHY SEGMENTS</div>`;
         
         let treeGraph = generateHtmlBracketTree(data.matches);
         koWrapper.appendChild(treeGraph);
@@ -669,48 +667,51 @@ function renderTournamentView() {
         bracketRenderZone.appendChild(treeGraph);
     }
 
+    // THE HORIZONTAL CONSTRAINED BEDROCK LOGIC: GUARANTEES COMPETITORS ALWAYS STAY ON ONE SINGLE LINE AXIS WRAPPING GATES
     data.matches.forEach(m => {
         let mCard = document.createElement('div');
-        let homeMeta = getTeamMeta(m.homeTeam);
-        let awayMeta = getTeamMeta(m.awayTeam);
-        let statusBadgeClass = "bg-slate-100 text-slate-500 border border-slate-200";
-        let cardContainerClass = "bg-white border border-slate-200";
+        let statusBadge = "border-black/5 text-iosMuted bg-black/[0.03]";
+        let cardStyle = "border-white bg-white/60 backdrop-blur-xl shadow-sm";
         
         if (m.status === 'live') {
-            statusBadgeClass = "bg-red-500 text-white font-black animate-pulse shadow-sm";
-            cardContainerClass = "bg-white border-2 border-red-500 shadow-md ring-4 ring-red-50";
+            statusBadge = "border-red-200 text-red-600 bg-red-50 font-bold animate-pulse";
+            cardStyle = "border-red-200 bg-white/90 shadow-md";
         } else if (m.status === 'finished') {
-            statusBadgeClass = "bg-slate-800 text-slate-200 font-bold border-none";
-            cardContainerClass = "bg-slate-100/70 border border-slate-200 opacity-80 shadow-none";
+            statusBadge = "border-black/5 text-iosMuted bg-black/5";
+            cardStyle = "border-black/5 bg-white/30 opacity-65 shadow-none";
         }
 
-        mCard.className = `${cardContainerClass} rounded-2xl overflow-hidden shadow-sm transition-all`;
+        mCard.className = `p-4 rounded-2xl border ${cardStyle} transition-all duration-300 flex flex-col space-y-3`;
         
         let timelineHTML = m.timeline.map(e => `
-            <div class="flex justify-between text-slate-700 py-0.5 text-[11px] font-medium">
-                <span>${e.icon} <strong>${e.player}</strong> <span class="text-[9px] text-slate-400">(${e.team})</span></span>
-                <span class="text-slate-400 font-mono">${data.type === 'hockey' ? 'Qtr' : 'Min'} ${e.minute}</span>
-            </div>
-        `).join('');
-        
+            <span class="text-[9px] font-medium text-iosSecondary bg-black/5 border border-black/[0.02] px-2 py-0.5 rounded-md tracking-tight">
+                ${e.player} (${e.minute}') ${e.icon}
+            </span>
+        `).join(' ');
+
         mCard.innerHTML = `
-            <div class="bg-slate-50/80 px-4 py-2 border-b border-slate-100 text-[10px] flex justify-between items-center font-bold">
-                <span class="text-slate-400 uppercase tracking-wider">${m.stage} Matrix</span>
-                <span class="px-2 py-0.5 rounded-md text-[9px] uppercase tracking-widest ${statusBadgeClass}">${m.status}</span>
+            <div class="flex justify-between items-center w-full border-b border-black/[0.03] pb-1.5 text-[8px] font-mono tracking-wider uppercase">
+                <span class="text-iosMuted">${m.stage} PROCESS</span>
+                <span class="px-1.5 py-0.5 border rounded-md text-[7px] tracking-widest ${statusBadge}">${m.status}</span>
             </div>
-            <div class="p-5 flex justify-between items-center text-center font-bold gap-2">
-                <div class="w-2/5 text-xs text-slate-800 font-black flex flex-col items-center gap-1">
-                    <div style="background-color: ${homeMeta.color}" class="w-8 h-8 rounded-full flex items-center justify-center text-white shadow-inner text-base select-none">${homeMeta.emoji}</div>
-                    <span class="truncate max-w-full">${m.homeTeam}</span>
+            
+            <!-- ABSOLUTE HORIZONTAL AXIS RIGID INLINE BLOCK ENGINE -->
+            <div class="flex flex-row items-center justify-between w-full text-xs font-semibold gap-1 text-iosLabel select-text">
+                <div class="flex-1 text-right truncate min-w-0 pr-1.5">
+                    <span class="${m.status==='finished' && m.homeScore>m.awayScore ? 'text-iosLabel font-bold':'text-iosSecondary'}">${m.homeTeam}</span>
                 </div>
-                <div class="w-1/5 text-xl font-black text-slate-950 bg-slate-100 px-2.5 py-1 rounded-xl font-mono tracking-tight">${m.homeScore} : ${m.awayScore}</div>
-                <div class="w-2/5 text-xs text-slate-800 font-black flex flex-col items-center gap-1">
-                    <div style="background-color: ${awayMeta.color}" class="w-8 h-8 rounded-full flex items-center justify-center text-white shadow-inner text-base select-none">${awayMeta.emoji}</div>
-                    <span class="truncate max-w-full">${m.awayTeam}</span>
+                
+                <div class="shrink-0 font-mono text-xs font-bold bg-black/5 border border-black/5 px-3 py-0.5 rounded-full text-iosLabel text-center whitespace-nowrap min-w-[56px] tracking-tight mx-1">
+                    ${m.homeScore} : ${m.awayScore}
+                </div>
+                
+                <div class="flex-1 text-left truncate min-w-0 pl-1.5">
+                    <span class="${m.status==='finished' && m.awayScore>m.homeScore ? 'text-iosLabel font-bold':'text-iosSecondary'}">${m.awayTeam}</span>
                 </div>
             </div>
-            <div class="bg-slate-50/30 px-4 py-2.5 border-t border-slate-100/60 text-xs space-y-1">
-                ${timelineHTML || '<p class="text-[10px] text-slate-400 italic font-medium">No match timeline logs recorded.</p>'}
+            
+            <div class="flex flex-wrap gap-1 w-full pt-1">
+                ${timelineHTML || '<span class="text-[7px] font-mono text-black/10 uppercase tracking-widest pl-0.5">No timeline logs</span>'}
             </div>
         `;
         matchesRenderZone.appendChild(mCard);
@@ -726,19 +727,12 @@ function renderStatsView() {
     let scorers = [...allPlayers].sort((a,b) => b.goals - a.goals).filter(p => p.goals > 0).slice(0,5);
     let assists = [...allPlayers].sort((a,b) => b.assists - a.assists).filter(p => p.assists > 0).slice(0,5);
     
-    let sRows = scorers.map((p, i) => {
-        let meta = getTeamMeta(p.school);
-        return `<div class="flex justify-between text-xs py-2 border-b border-slate-100 last:border-none font-medium"><div>${i+1}. <strong>${p.name}</strong> <span style="color: ${meta.color}" class="text-[10px] font-bold">(${meta.emoji} ${p.school})</span></div><span class="font-black text-westonGreen">${p.goals} GOL</span></div>`;
-    }).join('');
-    
-    let aRows = assists.map((p, i) => {
-        let meta = getTeamMeta(p.school);
-        return `<div class="flex justify-between text-xs py-2 border-b border-slate-100 last:border-none font-medium"><div>${i+1}. <strong>${p.name}</strong> <span style="color: ${meta.color}" class="text-[10px] font-bold">(${meta.emoji} ${p.school})</span></div><span class="font-black text-sky-600">${p.assists} ASIS</span></div>`;
-    }).join('');
+    let sRows = scorers.map((p, i) => `<div class="flex justify-between items-center text-xs py-2.5 border-b border-black/5 last:border-none font-medium"><div>${i+1}. <strong class="text-iosLabel">${p.name}</strong> <span class="text-[8px] font-mono text-iosMuted uppercase tracking-wider ml-1">(${p.school})</span></div><span class="font-bold text-iosSecondary font-mono">${p.goals} G</span></div>`).join('');
+    let aRows = assists.map((p, i) => `<div class="flex justify-between items-center text-xs py-2.5 border-b border-black/5 last:border-none font-medium"><div>${i+1}. <strong class="text-iosLabel">${p.name}</strong> <span class="text-[8px] font-mono text-iosMuted uppercase tracking-wider ml-1">(${p.school})</span></div><span class="font-bold text-iosSecondary font-mono">${p.assists} A</span></div>`).join('');
 
     statsRenderZone.innerHTML = `
-        <div class="bg-white rounded-2xl shadow-sm border p-4"><h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">🔥 Golden Boot Top Scorers</h3>${sRows || '<p class="text-xs text-slate-400 italic">No goals registered yet.</p>'}</div>
-        <div class="bg-white rounded-2xl shadow-sm border p-4"><h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">👟 Playmaker Top Assists</h3>${aRows || '<p class="text-xs text-slate-400 italic">No assists registered yet.</p>'}</div>
+        <div class="bg-white/60 border border-white p-5 rounded-2xl shadow-sm backdrop-blur-md"><h3 class="text-[9px] font-mono text-iosMuted tracking-widest mb-2 border-b border-black/5 pb-1.5 uppercase">Leaderboards</h3>${sRows || '<p class="text-xs text-iosMuted italic py-2 text-center font-mono">Empty</p>'}</div>
+        <div class="bg-white/60 border border-white p-5 rounded-2xl shadow-sm backdrop-blur-md"><h3 class="text-[9px] font-mono text-iosMuted tracking-widest mb-2 border-b border-black/5 pb-1.5 uppercase">Playmaker Rank Node</h3>${aRows || '<p class="text-xs text-iosMuted italic py-2 text-center font-mono">Empty</p>'}</div>
     `;
 }
 
@@ -747,35 +741,30 @@ function renderAdminView() {
     const data = appState[appState.currentSport];
     adminMatchSelectList.innerHTML = "";
     if (data.matches.length === 0) {
-        adminMatchSelectList.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-6 font-medium w-full col-span-full">Please initialize tournament fixtures configuration.</p>`;
+        adminMatchSelectList.innerHTML = `<p class="text-xs text-iosMuted italic text-center py-8 font-medium w-full col-span-full border border-dashed border-black/10 rounded-xl bg-white/20">Awaiting runtime data compile initialization.</p>`;
         return;
     }
     
     data.matches.forEach(m => {
-        let homeMeta = getTeamMeta(m.homeTeam);
-        let awayMeta = getTeamMeta(m.awayTeam);
         let row = document.createElement('button');
-        let rowStyle = "bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700";
-        let statusBadge = `<span class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-black text-[9px] uppercase tracking-wider">${m.status}</span>`;
-        let actionBtn = `<span class="bg-westonGreen text-white px-2 py-1 rounded text-[9px] font-bold">MANAGE ➔</span>`;
+        let rowStyle = "bg-white/60 border-white text-iosSecondary hover:bg-white";
+        let statusBadge = `<span class="bg-black/5 text-iosMuted px-2 py-0.5 text-[8px] font-mono border border-black/5 rounded-md">${m.status}</span>`;
+        let actionBtn = `<span class="text-iosLabel bg-white text-[8px] font-mono border border-black/10 px-2 py-0.5 shadow-sm rounded-md transition-all hover:bg-black hover:text-white">MANAGE</span>`;
         
         if (m.status === 'live') {
-            rowStyle = "bg-red-50 border-red-300 hover:bg-red-100 text-red-900 ring-2 ring-red-100";
-            statusBadge = `<span class="bg-red-500 text-white px-2 py-0.5 rounded font-black text-[9px] uppercase tracking-wider animate-pulse">LIVE</span>`;
+            rowStyle = "bg-white border-red-200 text-iosLabel shadow-sm";
+            statusBadge = `<span class="bg-red-50 text-red-600 px-2 py-0.5 text-[8px] font-mono border border-red-100 rounded-md animate-pulse">LIVE</span>`;
         } else if (m.status === 'finished') {
-            rowStyle = "bg-slate-200/60 border-slate-200 text-slate-400 line-through cursor-not-allowed shadow-none";
-            statusBadge = `<span class="bg-slate-700 text-slate-200 px-2 py-0.5 rounded font-bold text-[9px] uppercase tracking-wider">LOCKED</span>`;
-            actionBtn = `<span class="text-[9px] text-slate-400 font-bold italic">Closed</span>`;
+            rowStyle = "bg-white/20 border-black/5 text-iosMuted opacity-45 shadow-none line-through cursor-not-allowed";
+            statusBadge = `<span class="text-[8px] font-mono text-iosMuted tracking-wider">LOCKED</span>`;
+            actionBtn = ``;
         }
 
-        row.className = `w-full text-left border rounded-xl p-3 text-xs flex justify-between items-center transition-all shadow-sm font-semibold ${rowStyle}`;
+        row.className = `w-full text-left border p-3.5 rounded-xl flex justify-between items-center transition-all ${rowStyle}`;
         row.innerHTML = `
-            <div class="max-w-[70%]">
-                <strong class="block truncate flex items-center gap-1">
-                    <span>${homeMeta.emoji}</span> vs <span>${awayMeta.emoji}</span>
-                    <span>${m.homeTeam} vs ${m.awayTeam}</span>
-                </strong>
-                <p class="text-[9px] text-slate-400 font-bold mt-0.5 uppercase tracking-wide">${m.stage} • Score: ${m.homeScore}-${m.awayScore}</p>
+            <div class="max-w-[70%] space-y-0.5">
+                <strong class="block truncate text-iosLabel text-xs font-semibold">${m.homeTeam} vs ${m.awayTeam}</strong>
+                <p class="text-[8px] font-mono text-iosMuted uppercase tracking-wider">${m.stage} • ${m.homeScore}-${m.awayScore}</p>
             </div>
             <div class="flex items-center space-x-2 shrink-0">
                 ${statusBadge}
@@ -793,7 +782,7 @@ function renderAdminView() {
 }
 
 // ==========================================
-// 12. CONSOLE OPERATIONAL LIVE DISPATCH
+// 12. OPERATOR INCIDENT DISPATCH METHOD CONSOLES
 // ==========================================
 function updateCockpitPlayerDropdown() {
     if (!appState.selectedMatchId) return;
@@ -827,7 +816,6 @@ function openAdminCockpit(matchId) {
     pushStateToCloud();
 }
 
-// Close operations
 function closeAdminCockpit() {
     adminLiveCockpit.classList.add('hidden');
     appState.selectedMatchId = null;
@@ -859,7 +847,9 @@ function logEvent(type, icon) {
         }
     }
     pushStateToCloud();
-    alert(`Action log state [ ${type.toUpperCase()} ] saved onto profile successfully!`);
+    
+    // OUTPUT LOG CONFIRMATION TO PREVENT OPERATOR MULTI-TAP DUPLICATIONS MISTAKES
+    displayConsoleConfirmation(`Saved: ${type.toUpperCase()} by ${player} (${min}')`);
 }
 
 btnActGoal.addEventListener('click', () => logEvent('goal', '⚽'));
@@ -872,11 +862,10 @@ btnActFinish.addEventListener('click', () => {
     const data = appState[appState.currentSport];
     data.matches.find(m => m.id === appState.selectedMatchId).status = 'finished';
     pushStateToCloud();
-    alert("Match concluded and scores absolute.");
     closeAdminCockpit();
 });
 
-// Startup engine initialization
+// Runtime array baseline execution setups initialization
 generateTeacherForms();
 updateAuthUI();
 switchTab('brackets');
