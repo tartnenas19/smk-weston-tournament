@@ -51,32 +51,37 @@
     </div>
 
     <!-- FROSTED GLASS HEADER DISPLAY -->
+    <!-- FROSTED GLASS HEADER DISPLAY (Responsive Mobile Layout Update) -->
     <header class="bg-white/65 backdrop-blur-xl border-b border-white/40 sticky top-0 z-40 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-        <div class="max-w-6xl mx-auto px-6 py-4 flex flex-row items-center justify-between">
-            <div class="flex items-center space-x-3.5">
-                <div class="w-11 h-11 bg-white rounded-xl border border-white flex items-center justify-center p-0.5 shadow-sm shrink-0 overflow-hidden">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
+            
+            <!-- Left Sub-Block: Logo + Title Layout -->
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 sm:w-11 sm:h-11 bg-white rounded-xl border border-white flex items-center justify-center p-0.5 shadow-sm shrink-0 overflow-hidden">
                     <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQD9ZBprvMIYvl-ft0G1zgeE8rRCWW112TPeOClqBUEdjdnE4Oc6N02www&s=10" 
                          alt="SMK Weston Logo" class="w-full h-full object-contain"
                          onerror="this.onerror=null; this.src='https://placehold.co/100x100?text=W';">
                 </div>
                 <div>
-                    <h1 class="font-extrabold text-sm md:text-base tracking-wide uppercase text-iosLabel leading-tight">Tournament Management Hub</h1>
-                    <p class="text-[10px] font-mono text-iosMuted tracking-wider uppercase">SMK Weston Official Dashboard Matrix</p>
+                    <h1 class="font-extrabold text-xs sm:text-sm tracking-wide uppercase text-iosLabel leading-tight">Tournament Management Hub</h1>
+                    <p class="text-[9px] sm:text-[10px] font-mono text-iosMuted tracking-wider uppercase mt-0.5">SMK Weston Official Dashboard Matrix</p>
                 </div>
             </div>
             
-            <div class="flex items-center gap-4">
+            <!-- Right Sub-Block: Control Switches (Spreads full width on mobile, groups right on desktop) -->
+            <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto border-t border-black/[0.03] pt-2.5 sm:pt-0 sm:border-t-0">
                 <!-- iOS Segmented Control Tab -->
-                <div class="flex text-[10px] font-semibold bg-black/5 p-0.5 rounded-lg border border-black/5">
-                    <button id="sport-btn-football" class="px-3 py-1.5 bg-white text-iosLabel rounded-md shadow-sm transition-all font-medium">⚽ Football</button>
-                    <button id="sport-btn-hockey" class="px-3 py-1.5 text-iosSecondary hover:text-iosLabel transition-all">🏑 Hockey</button>
+                <div class="flex text-[10px] font-semibold bg-black/5 p-0.5 rounded-lg border border-black/5 flex-1 sm:flex-initial justify-center">
+                    <button id="sport-btn-football" class="w-1/2 sm:w-auto px-3 py-1.5 bg-white text-iosLabel rounded-md shadow-sm transition-all font-medium whitespace-nowrap">⚽ Football</button>
+                    <button id="sport-btn-hockey" class="w-1/2 sm:w-auto px-3 py-1.5 text-iosSecondary hover:text-iosLabel transition-all whitespace-nowrap">🏑 Hockey</button>
                 </div>
 
-                <button id="auth-btn-header-desktop" class="text-[10px] font-bold px-3 py-1.5 bg-white/80 hover:bg-white border border-white shadow-sm rounded-lg text-iosSecondary uppercase tracking-wide transition-all">
+                <button id="auth-btn-header-desktop" class="text-[10px] font-bold px-3 py-1.5 bg-white/80 hover:bg-white border border-white shadow-sm rounded-lg text-iosSecondary uppercase tracking-wide transition-all shrink-0 whitespace-nowrap">
                     Staff Login
                 </button>
                 <button id="auth-btn-header-mobile" class="hidden"></button>
             </div>
+
         </div>
     </header>
 
